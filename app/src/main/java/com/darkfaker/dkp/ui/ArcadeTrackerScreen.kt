@@ -418,7 +418,7 @@ fun ArcadeTrackerScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .pointerInput(selectedMenu, selectedRun, showingPersonalBests, saveRunMenuVisible, editingRunStatistics) {
+                .pointerInput(currentLevel, selectedMenu, saveRunMenuVisible, editingRunStatistics) {
                     var totalHorizontalDrag = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { totalHorizontalDrag = 0f },
@@ -430,55 +430,40 @@ fun ArcadeTrackerScreen() {
                             if (!saveRunMenuVisible && !editingRunStatistics &&
                                 abs(totalHorizontalDrag) >= swipeThreshold
                             ) {
-                                focusManager.clearFocus()
-                                if (selectedMenu == MainMenu.ANALYZE && selectedRun != null &&
-                                    totalHorizontalDrag > 0f
-                                ) {
-                                    selectedRun = null
-                                    showingPersonalBests = false
-                                    selectedPersonalBestRun = null
-                                } else {
-                                    val menuOrder = listOf(MainMenu.ANALYZE, MainMenu.TRACKER, MainMenu.SETTINGS)
-                                    val currentMenuIndex = menuOrder.indexOf(selectedMenu)
-                                    val nextMenuIndex = (currentMenuIndex + if (totalHorizontalDrag > 0f) -1 else 1)
-                                        .coerceIn(menuOrder.indices)
-                                    if (nextMenuIndex != currentMenuIndex) {
-                                        selectedMenu = menuOrder[nextMenuIndex]
-                                        selectedRun = null
-                                        showingPersonalBests = false
-                                        selectedPersonalBestRun = null
-                                    }
+                                if (selectedMenu == MainMenu.TRACKER) {
+                                    focusManager.clearFocus()
+                                    if (totalHorizontalDrag < 0f && currentLevel < 21) currentLevel++
+                                    if (totalHorizontalDrag > 0f && currentLevel > 4) currentLevel--
                                 }
                             }
                         }
                     )
                 }
-                .pointerInput(currentLevel, selectedMenu) {
+                .pointerInput(selectedMenu, selectedRun, saveRunMenuVisible, editingRunStatistics) {
                     detectTapGestures(
                         onTap = { tap ->
-                            if (selectedMenu == MainMenu.TRACKER) {
-                                val edgeWidth = 48.dp.toPx()
-                                val tappedLevelEdge = tap.x <= edgeWidth || tap.x >= size.width - edgeWidth
-                                if (inputFieldFocused) {
-                                    focusManager.clearFocus()
-                                    when {
-                                        tap.x <= edgeWidth && currentLevel > 4 -> currentLevel--
-                                        tap.x >= size.width - edgeWidth && currentLevel < 21 -> currentLevel++
-                                    }
+                            if (saveRunMenuVisible || editingRunStatistics) return@detectTapGestures
+                            val edgeWidth = 48.dp.toPx()
+                            val leftEdge = tap.x <= edgeWidth
+                            val rightEdge = tap.x >= size.width - edgeWidth
+                            if (leftEdge || rightEdge) {
+                                focusManager.clearFocus()
+                                if (selectedMenu == MainMenu.ANALYZE && selectedRun != null && leftEdge) {
+                                    selectedRun = null
+                                    showingPersonalBests = false
+                                    selectedPersonalBestRun = null
                                 } else {
-                                    when {
-                                        tap.x <= edgeWidth && currentLevel > 4 -> {
-                                            focusManager.clearFocus()
-                                            currentLevel--
-                                        }
-                                        tap.x >= size.width - edgeWidth && currentLevel < 21 -> {
-                                            focusManager.clearFocus()
-                                            currentLevel++
-                                        }
-                                        !tappedLevelEdge -> focusManager.clearFocus()
+                                    val menuOrder = listOf(MainMenu.ANALYZE, MainMenu.TRACKER, MainMenu.SETTINGS)
+                                    val index = menuOrder.indexOf(selectedMenu)
+                                    val next = (index + if (leftEdge) -1 else 1).coerceIn(menuOrder.indices)
+                                    if (next != index) {
+                                        selectedMenu = menuOrder[next]
+                                        selectedRun = null
+                                        showingPersonalBests = false
+                                        selectedPersonalBestRun = null
                                     }
                                 }
-                            } else if (selectedMenu == MainMenu.ANALYZE) {
+                            } else {
                                 focusManager.clearFocus()
                             }
                         }
